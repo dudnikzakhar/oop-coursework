@@ -23,4 +23,7 @@ public class EventResponse {
 
     @Schema(description = "Дата проведення події. Не може бути в минулому.", example = "2026-07-17")
     private String location;
+
+    @Schema(description = "Унікальний ідентифікатор організатора події", example = "1")
+    private Long organizerId;
 }

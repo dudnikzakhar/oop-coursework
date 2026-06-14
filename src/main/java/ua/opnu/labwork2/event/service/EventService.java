@@ -12,6 +12,8 @@ import ua.opnu.labwork2.event.model.Event;
 import ua.opnu.labwork2.event.persistence.EventRepository;
 import ua.opnu.labwork2.exception.ConflictOperationException;
 import ua.opnu.labwork2.exception.ResourceNotFoundException;
+import ua.opnu.labwork2.organizer.model.Organizer;
+import ua.opnu.labwork2.organizer.persistence.OrganizerRepository;
 import ua.opnu.labwork2.participant.dto.ParticipantMapper;
 import ua.opnu.labwork2.participant.dto.ParticipantResponse;
 import ua.opnu.labwork2.participant.persistence.ParticipantRepository;
@@ -32,11 +34,12 @@ public class EventService {
     private final EventMapper eventMapper;
     private final ParticipantMapper participantMapper;
     private final RegistrationMapper registrationMapper;
+    private final OrganizerRepository organizerRepository;
 
     @Autowired
     public EventService(EventRepository eventRepository, ParticipantRepository participantRepository,
                         CategoryRepository categoryRepository, RegistrationRepository registrationRepository, EventMapper eventMapper,
-                        ParticipantMapper participantMapper, RegistrationMapper registrationMapper) {
+                        ParticipantMapper participantMapper, RegistrationMapper registrationMapper, OrganizerRepository organizerRepository) {
         this.eventRepository = eventRepository;
         this.participantRepository = participantRepository;
         this.categoryRepository = categoryRepository;
@@ -44,10 +47,17 @@ public class EventService {
         this.eventMapper = eventMapper;
         this.participantMapper = participantMapper;
         this.registrationMapper = registrationMapper;
+        this.organizerRepository = organizerRepository;
     }
 
     public EventResponse addEvent(EventCreateRequestDTO eventCreateRequestDTO) {
-        Event savedEvent = eventRepository.save(eventMapper.toEntity(eventCreateRequestDTO));
+        Event event = eventMapper.toEntity(eventCreateRequestDTO);
+        Organizer organizer = organizerRepository.findById(eventCreateRequestDTO.getOrganizerId())
+                .orElseThrow(() -> new ResourceNotFoundException("Organizer not found with id: " + eventCreateRequestDTO.getOrganizerId()));
+
+        event.setOrganizer(organizer);
+
+        Event savedEvent = eventRepository.save(event);
         return eventMapper.toResponse(savedEvent);
     }
 
@@ -60,10 +70,16 @@ public class EventService {
     }
 
     public EventResponse updateEvent(EventUpdateRequestDTO eventUpdateRequestDTO, Long id) {
-        eventRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Event not found with id: " + id));
+        eventRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Event not found with id: " + id));
 
         Event newEvent = eventMapper.toEntity(eventUpdateRequestDTO);
         newEvent.setId(id);
+
+        Organizer organizer = organizerRepository.findById(eventUpdateRequestDTO.getOrganizerId())
+                .orElseThrow(() -> new ResourceNotFoundException("Organizer not found with id: " + eventUpdateRequestDTO.getOrganizerId()));
+        newEvent.setOrganizer(organizer);
+
         Event savedEvent = eventRepository.save(newEvent);
         return eventMapper.toResponse(savedEvent);
     }

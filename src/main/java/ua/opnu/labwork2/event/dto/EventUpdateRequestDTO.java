@@ -32,4 +32,8 @@ public class EventUpdateRequestDTO {
     @Size(min = 5, max = 200)
     @NotBlank
     private String location;
+
+    @Schema(description = "Унікальний ідентифікатор організатора події", example = "1")
+    @NotNull(message = "Organizer ID is required")
+    private Long organizerId;
 }
